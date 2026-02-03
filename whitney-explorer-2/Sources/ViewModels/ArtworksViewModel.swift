@@ -58,10 +58,12 @@ final class ArtworksViewModel {
             } else {
                 response = try await service.searchArtworks(query: currentSearchQuery, page: currentPage, sort: sort)
             }
+            guard !Task.isCancelled else { return }
             artworks.append(contentsOf: response.data)
             totalCount = response.meta.total
             hasMorePages = response.links.next != nil
         } catch {
+            guard !Task.isCancelled else { return }
             errorMessage = error.localizedDescription
         }
 

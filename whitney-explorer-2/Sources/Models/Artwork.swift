@@ -1,13 +1,13 @@
 import Foundation
 
-struct Artwork: Identifiable, Decodable, Hashable {
+struct Artwork: Identifiable, Decodable, Hashable, Sendable {
     let id: String
     let type: String
     let attributes: ArtworkAttributes
     let relationships: ArtworkRelationships?
 }
 
-struct ArtworkAttributes: Decodable, Hashable {
+struct ArtworkAttributes: Decodable, Hashable, Sendable {
     let id: Int
     let tmsId: Int
     let title: String
@@ -29,20 +29,20 @@ struct ArtworkAttributes: Decodable, Hashable {
     let images: [ArtworkImage]?
 }
 
-struct ArtworkImage: Identifiable, Decodable, Hashable {
+struct ArtworkImage: Identifiable, Decodable, Hashable, Sendable {
     let id: Int
     let url: String
 }
 
-struct ArtworkRelationships: Decodable, Hashable {
+struct ArtworkRelationships: Decodable, Hashable, Sendable {
     let artists: RelationshipData?
 }
 
-struct RelationshipData: Decodable, Hashable {
+struct RelationshipData: Decodable, Hashable, Sendable {
     let data: [RelationshipItem]
 }
 
-struct RelationshipItem: Identifiable, Decodable, Hashable {
+struct RelationshipItem: Identifiable, Decodable, Hashable, Sendable {
     let id: String
     let type: String
 }

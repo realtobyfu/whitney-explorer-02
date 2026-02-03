@@ -2,6 +2,9 @@ import ProjectDescription
 
 let project = Project(
     name: "whitney-explorer-2",
+    settings: .settings(
+        base: ["SWIFT_VERSION": "6.2"]
+    ),
     targets: [
         .target(
             name: "whitney-explorer-2",

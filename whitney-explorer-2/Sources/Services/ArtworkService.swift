@@ -2,12 +2,12 @@ import Foundation
 
 
 // TODO: Use protocols here so we can mock the service layer for testing
-protocol ArtworkServiceProtocol {
+protocol ArtworkServiceProtocol: Sendable {
     func fetchArtworks(page: Int, sort: ArtworkSort) async throws -> ArtworksResponse
     func searchArtworks(query: String, page: Int, sort: ArtworkSort) async throws -> ArtworksResponse
 }
 
-enum ArtworkSort: String, CaseIterable, Identifiable {
+enum ArtworkSort: String, CaseIterable, Identifiable, Sendable {
     case defaultSort = ""
     case titleAsc = "title asc"
     case titleDesc = "title desc"
@@ -29,14 +29,14 @@ enum ArtworkSort: String, CaseIterable, Identifiable {
     }
 }
 
-final class ArtworkService: ArtworkServiceProtocol {
+struct ArtworkService: ArtworkServiceProtocol, Sendable {
     static let baseURL = "https://whitney.org/api"
 
-    private let decoder: JSONDecoder = {
+    private static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return decoder
-    }()
+    }
 
     func fetchArtworks(page: Int = 1, sort: ArtworkSort = .defaultSort) async throws -> ArtworksResponse {
         var items: [URLQueryItem] = [
@@ -68,7 +68,6 @@ final class ArtworkService: ArtworkServiceProtocol {
             throw URLError(.badURL)
         }
         let (data, _) = try await URLSession.shared.data(from: url)
-        return try decoder.decode(ArtworksResponse.self, from: data)
+        return try Self.makeDecoder().decode(ArtworksResponse.self, from: data)
     }
 }
-

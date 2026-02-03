@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct ContentView: View {
     @State private var viewModel = ArtworksViewModel()
+    @State private var activeTask: Task<Void, Never>?
 
     private let columns = [
         GridItem(.flexible(), spacing: 16),
@@ -47,11 +48,13 @@ public struct ContentView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .onSubmit {
-                    Task { await viewModel.search() }
+                    activeTask?.cancel()
+                    activeTask = Task { await viewModel.search() }
                 }
 
             Button {
-                Task { await viewModel.search() }
+                activeTask?.cancel()
+                activeTask = Task { await viewModel.search() }
             } label: {
                 Text("GO")
                     .font(.subheadline)
@@ -89,7 +92,8 @@ public struct ContentView: View {
         Menu {
             ForEach(ArtworkSort.allCases) { option in
                 Button {
-                    Task { await viewModel.applySort(option) }
+                    activeTask?.cancel()
+                    activeTask = Task { await viewModel.applySort(option) }
                 } label: {
                     if option == viewModel.sort {
                         Label(option.label, systemImage: "checkmark")

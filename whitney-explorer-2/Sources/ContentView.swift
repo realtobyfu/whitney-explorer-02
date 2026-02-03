@@ -135,6 +135,10 @@ public struct ContentView: View {
                 }
                 .padding(.top, 60)
                 .frame(maxWidth: .infinity)
+            } else if viewModel.isLoading {
+                ProgressView()
+                    .padding(.vertical, 60)
+                    .frame(maxWidth: .infinity)
             } else {
                 LazyVGrid(columns: columns, spacing: 24) {
                     ForEach(viewModel.artworks) { artwork in
@@ -142,20 +146,108 @@ public struct ContentView: View {
                             ArtworkGridItem(artwork: artwork)
                         }
                         .buttonStyle(.plain)
-                        .task {
-                            await viewModel.loadMoreIfNeeded(currentItem: artwork)
-                        }
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 40)
+                .padding(.bottom, 24)
 
-                if viewModel.isLoading {
-                    ProgressView()
-                        .padding(.vertical, 24)
-                        .frame(maxWidth: .infinity)
+                paginationControls
+            }
+        }
+    }
+
+    private var paginationControls: some View {
+        HStack(spacing: 0) {
+            Spacer()
+
+            Button {
+                activeTask?.cancel()
+                activeTask = Task { await viewModel.previousPage() }
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 14, weight: .bold))
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(viewModel.hasPreviousPage ? .primary : .quaternary)
+            }
+            .disabled(!viewModel.hasPreviousPage)
+
+            pageButtons
+
+            Button {
+                activeTask?.cancel()
+                activeTask = Task { await viewModel.nextPage() }
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .bold))
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(viewModel.hasNextPage ? .primary : .quaternary)
+            }
+            .disabled(!viewModel.hasNextPage)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 40)
+    }
+
+    private var pageButtons: some View {
+        let pages = computeVisiblePages()
+        return HStack(spacing: 0) {
+            ForEach(pages, id: \.self) { page in
+                if page == -1 {
+                    Text("–")
+                        .font(.subheadline)
+                        .frame(width: 44, height: 44)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button {
+                        activeTask?.cancel()
+                        activeTask = Task { await viewModel.goToPage(page) }
+                    } label: {
+                        Text("\(page)")
+                            .font(.subheadline)
+                            .fontWeight(page == viewModel.currentPage ? .bold : .regular)
+                            .frame(width: 44, height: 44)
+                            .foregroundStyle(page == viewModel.currentPage ? .white : .primary)
+                            .background(page == viewModel.currentPage ? Color.black : Color.clear)
+                    }
                 }
             }
         }
+    }
+
+    private func computeVisiblePages() -> [Int] {
+        let current = viewModel.currentPage
+        let total = viewModel.totalPages
+
+        guard total > 1 else { return [1] }
+
+        var pages: [Int] = []
+
+        // Always show first page
+        pages.append(1)
+
+        // Show ellipsis and pages around current
+        if current > 3 {
+            pages.append(-1) // ellipsis marker
+        }
+
+        // Pages around current
+        let rangeStart = max(2, current - 1)
+        let rangeEnd = min(total - 1, current + 1)
+
+        for p in rangeStart...rangeEnd where p > 1 && p < total {
+            pages.append(p)
+        }
+
+        // Show ellipsis before last page
+        if current < total - 2 {
+            pages.append(-1) // ellipsis marker
+        }
+
+        // Always show last page
+        if total > 1 {
+            pages.append(total)
+        }
+
+        return pages
     }
 }

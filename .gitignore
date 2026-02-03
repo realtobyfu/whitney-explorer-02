@@ -66,5 +66,9 @@ DerivedData/
 graph.dot
 Derived/
 
+## Screenshots
+*.png
+*.PNG
+
 ### Tuist managed dependencies ###
 Tuist/.build
